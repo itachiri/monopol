@@ -146,9 +146,9 @@
       align-items: center;
       justify-content: center;
       border-radius: 9999px;
-      background: rgba(24, 15, 10, 0.72);
-      border: 1px solid rgba(212, 175, 55, 0.34);
-      color: rgba(246, 231, 196, 0.85);
+      background: rgba(24, 15, 10, 0.76);
+      border: 1px solid rgba(212, 175, 55, 0.38);
+      color: rgba(246, 231, 196, 0.88);
       font-size: 16px;
       line-height: 1;
       transition: all 0.18s ease;
@@ -156,8 +156,8 @@
       z-index: 10;
     }
     .pane-close-btn:hover {
-      background: rgba(46, 30, 18, 0.94);
-      border-color: rgba(235, 198, 92, 0.82);
+      background: rgba(46, 30, 18, 0.96);
+      border-color: rgba(235, 198, 92, 0.88);
       color: #fff8e7;
       box-shadow: 0 0 12px rgba(212, 175, 55, 0.32);
     }
@@ -177,10 +177,11 @@
   <!-- 3D Viewport -->
   <div id="canvas-container"></div>
 
-  <!-- 1. LOCATION SETUP SCREEN (Kartverket Geonorge + Brreg) -->
+  <!-- 1. LOCATION SETUP SCREEN (Kartverket Geonorge + Brreg > 5 employees) -->
   <div id="locationScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/28 backdrop-blur-[2px] transition-all duration-500">
     <div class="parlor-card relative w-full max-w-[540px] rounded-2xl px-6 py-7 md:px-9 md:py-8 animate-pop max-h-[92vh] overflow-y-auto">
       <button type="button" onclick="dismissLocationScreen()" class="pane-close-btn" aria-label="Close location pane" title="Close">×</button>
+
       <!-- Branding -->
       <div class="text-center mb-6">
         <div class="text-[10px] tracking-[0.36em] uppercase text-amber-200/65 font-medium mb-1.5">Norwegian Custom Edition</div>
@@ -240,6 +241,7 @@
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[10px] text-amber-200/70">
           <span>Endpoint: <strong id="tel-endpoint" class="text-amber-100 font-semibold">—</strong></span>
           <span>Radius: <strong id="tel-radius" class="text-amber-100 font-semibold">—</strong></span>
+          <span>Filter: <strong id="tel-filter" class="text-amber-200 font-semibold">Rail / Maritime / Transport / Industry (&gt;20 emp.)</strong></span>
         </div>
         <div class="grid grid-cols-3 gap-1.5 pt-1">
           <div class="rounded-lg bg-black/45 border border-amber-300/25 px-2 py-1.5 text-center">
@@ -262,7 +264,7 @@
 
   <!-- 2. PLAYER SETUP SCREEN -->
   <div id="setupScreen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/28 backdrop-blur-[2px] transition-all duration-500">
-    <div class="parlor-card w-full max-w-[540px] rounded-2xl px-6 py-6 md:px-9 md:py-8 animate-pop max-h-[92vh] overflow-y-auto relative">
+    <div class="parlor-card relative w-full max-w-[540px] rounded-2xl px-6 py-6 md:px-9 md:py-8 animate-pop max-h-[92vh] overflow-y-auto">
       <button type="button" onclick="dismissSetupScreen()" class="pane-close-btn" aria-label="Close setup pane" title="Close">×</button>
       <button type="button" onclick="openSettingsModal()" title="Edit Board Street Names"
         class="hud-btn absolute top-3.5 left-4 px-3 py-1.5 rounded-lg text-xs font-semibold">⚙ Settings</button>
@@ -356,7 +358,7 @@
         <button type="button" id="btnPayJail" onclick="handlePayJail()" class="hidden hud-btn px-3 py-2 rounded-xl text-xs font-semibold text-amber-200 border-amber-400/45">Pay 500 kr</button>
         <button type="button" id="btnJailCard" onclick="handleUseJailCard()" class="hidden hud-btn px-3 py-2 rounded-xl text-xs font-semibold text-sky-200 border-sky-400/45">Use Card</button>
         <button type="button" id="btnManage" onclick="openManageModal()" class="hud-btn px-3 py-2 rounded-xl text-xs font-semibold">Properties</button>
-        <button type="button" id="btnTrade" onclick="openTradeModal()" class="hud-btn px-3 py-2 rounded-xl text-xs font-semibold">Trade Desk</button>
+        <button type="button" id="btnTrade" onclick="openTradeModal()" class="hud-btn px-3 py-2 rounded-xl text-xs font-semibold">Trade</button>
         <button type="button" id="btnEnd" onclick="handleEndTurnClick()" class="hud-btn px-3.5 py-2 rounded-xl text-xs font-semibold">End Turn</button>
       </div>
     </div>
@@ -621,7 +623,7 @@
       { title: 'Bank Dividend', desc: 'The bank pays you a dividend of 500 kr.', action: p => addCash(p, 500) },
       { title: 'Get Out of Jail Free', desc: 'Keep this card until needed.', action: p => { p.jailCards++; } },
       { title: 'Go to Jail', desc: 'Go directly to Jail. Do not pass START.', action: p => sendToJail(p) },
-      { title: 'Speeding Fine', desc: 'Pay a fine of 150 kr.', action: p => payCash(p, 150) },
+      { title: 'Speeding Fine', desc: 'Pay a fine of 150 kr.', action: p => payCash(p, 150, null) },
       { title: 'Go Back 3 Spaces', desc: 'Retreat 3 spaces on the board.', action: p => moveTo(p, (p.pos + 37) % 40, false) },
       { title: 'Transit Trip', desc: () => `Advance to ${SPACES[5].name}. Collect 2 000 kr if passing START.`, action: p => moveTo(p, 5, p.pos > 5) },
       { title: 'Building Loan Matures', desc: 'Collect 1 500 kr.', action: p => addCash(p, 1500) }
@@ -630,18 +632,22 @@
     const CHEST_CARDS = [
       { title: 'Local Festival Prize', desc: 'You won first prize! Collect 1 000 kr.', action: p => addCash(p, 1000) },
       { title: 'Tax Refund', desc: 'Collect 200 kr from the treasury.', action: p => addCash(p, 200) },
-      { title: 'Hospital Fee', desc: 'Pay 500 kr.', action: p => payCash(p, 500) },
+      { title: 'Hospital Fee', desc: 'Pay 500 kr.', action: p => payCash(p, 500, null) },
       { title: 'Get Out of Jail Free', desc: 'Keep this card until needed.', action: p => { p.jailCards++; } },
       { title: 'Go to Jail', desc: 'Go directly to Jail. Do not pass START.', action: p => sendToJail(p) },
       { title: 'Consultancy Fee', desc: 'Receive 250 kr.', action: p => addCash(p, 250) },
       { title: 'Inheritance', desc: 'You inherit 1 000 kr.', action: p => addCash(p, 1000) },
       { title: 'Advance to START', desc: 'Collect 2 000 kr.', action: p => moveTo(p, 0, true) },
-      { title: 'School Fee', desc: 'Pay 500 kr.', action: p => payCash(p, 500) },
+      { title: 'School Fee', desc: 'Pay 500 kr.', action: p => payCash(p, 500, null) },
       { title: 'Life Insurance Matures', desc: 'Collect 1 000 kr.', action: p => addCash(p, 1000) }
     ];
 
     /* =========================================================================
        3. KARTVERKET GEONORGE ADRESSE-API + BRØNNØYSUNDREGISTRENE (BRREG)
+          - Starts at 3 km, expands to 5 km → 10 km only if needed.
+          - Filters businesses for > 5 employees (fraAntallAnsatte=6 & client check).
+          - Relaxes employee filter only if not enough businesses are found.
+          - Stops immediately as soon as board is full (21 streets, 4 transit, 2 biz).
        ========================================================================= */
     const NEED_STREETS = 21;
     const NEED_TRANSIT = 4;
@@ -654,6 +660,7 @@
       if (opts.query !== undefined) document.getElementById('tel-query').textContent = opts.query;
       if (opts.endpoint !== undefined) document.getElementById('tel-endpoint').textContent = opts.endpoint;
       if (opts.radius !== undefined) document.getElementById('tel-radius').textContent = opts.radius;
+      if (opts.filter !== undefined) document.getElementById('tel-filter').textContent = opts.filter;
       if (opts.streets !== undefined) document.getElementById('tel-streets').textContent = `${opts.streets} / ${NEED_STREETS}`;
       if (opts.transit !== undefined) document.getElementById('tel-transit').textContent = `${opts.transit} / ${NEED_TRANSIT}`;
       if (opts.biz !== undefined) document.getElementById('tel-biz').textContent = `${opts.biz} / ${NEED_BIZ}`;
@@ -675,6 +682,25 @@
         .replace(/\b(AS|ASA|ENK|ANS|DA|NUF|BA|SA|KF|IKS)\b/g, '')
         .replace(/\s{2,}/g, ' ')
         .trim();
+    }
+
+    /**
+     * Rank a Brønnøysundregistrene entity by primary NACE code (naeringskode1.kode):
+     *  - 1: Railway (49.1 / 49.2)
+     *  - 2: Maritime / sea transport (50)
+     *  - 3: Other transport, air, warehousing, postal (49, 51, 52, 53)
+     *  - 4: Industry / Manufacturing (10–33) & Utilities/Water/Energy (35–39)
+     *  - 5: All other sectors (fallback only)
+     */
+    function getNacePriority(entity) {
+      const code = String(entity && entity.naeringskode1 && entity.naeringskode1.kode ? entity.naeringskode1.kode : '').trim();
+      if (!code) return 5;
+      if (code.startsWith('49.1') || code.startsWith('49.2')) return 1;
+      if (code.startsWith('50')) return 2;
+      const prefix2 = parseInt(code.slice(0, 2), 10);
+      if (prefix2 >= 49 && prefix2 <= 53) return 3;
+      if ((prefix2 >= 10 && prefix2 <= 33) || (prefix2 >= 35 && prefix2 <= 39)) return 4;
+      return 5;
     }
 
     async function buildBoardFromLocation() {
@@ -709,6 +735,7 @@
         query: areaInput ? `${streetInput}, ${areaInput}` : streetInput,
         endpoint: 'Geonorge /sok',
         radius: '—',
+        filter: 'Rail / Maritime / Transport / Industry (>20 emp.)',
         streets: 0,
         transit: 0,
         biz: 0,
@@ -759,7 +786,7 @@
           SPACES[39].name = match.adressenavn;
         }
 
-        // Step 2: Fetch nearby unique official streets using Geonorge /punktsok (3 -> 5 -> 10 km)
+        // Step 2: Fetch nearby unique official streets using Geonorge /punktsok (3 → 5 → 10 km)
         let lastRadiusKm = 3;
         for (const radiusM of [3000, 5000, 10000]) {
           if (streetSet.size >= NEED_STREETS) break;
@@ -793,26 +820,69 @@
         }
 
         // Step 3: Fetch real local businesses via Brønnøysundregistrene (Brreg)
-        const brregUrls = [];
-        if (matchedPostnr) {
-          brregUrls.push({
-            label: `Postnr ${matchedPostnr}`,
-            url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.postnummer=${encodeURIComponent(matchedPostnr)}&size=40`
-          });
-        }
-        if (matchedKommune) {
-          brregUrls.push({
-            label: `Kommune ${matchedKommune}`,
-            url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.kommunenummer=${encodeURIComponent(matchedKommune)}&size=40`
-          });
+        // Starts at > 20 employees (fraAntallAnsatte=21) and steps down progressively:
+        //   > 20 -> > 10 -> > 5 -> any size
+        // Within each threshold, prioritizes NACE sectors:
+        //   Railway (49.1/49.2) -> Maritime (50) -> Transport (49-53) -> Industry/Utilities (10-33, 35-39)
+        const empTiers = [
+          { minEmp: 21, param: '&fraAntallAnsatte=21', label: '>20 emp.', tag: '>20' },
+          { minEmp: 11, param: '&fraAntallAnsatte=11', label: '>10 emp.', tag: '>10' },
+          { minEmp: 6,  param: '&fraAntallAnsatte=6',  label: '>5 emp.',  tag: '>5'  },
+          { minEmp: 0,  param: '',                     label: 'any size', tag: 'all' }
+        ];
+
+        const brregSources = [];
+        for (const tier of empTiers) {
+          // Pass A: Priority NACE sectors (Railway, Maritime, Transport, Industry/Utilities)
+          if (tier.minEmp > 0) {
+            if (matchedPostnr) {
+              brregSources.push({
+                label: `Postnr ${matchedPostnr} (priority sectors, ${tier.tag})`,
+                filterLabel: `Rail / Maritime / Transport / Industry (${tier.label})`,
+                minEmp: tier.minEmp,
+                onlyPrioritySectors: true,
+                url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.postnummer=${encodeURIComponent(matchedPostnr)}${tier.param}&size=100`
+              });
+            }
+            if (matchedKommune) {
+              brregSources.push({
+                label: `Kommune ${matchedKommune} (priority sectors, ${tier.tag})`,
+                filterLabel: `Rail / Maritime / Transport / Industry (${tier.label})`,
+                minEmp: tier.minEmp,
+                onlyPrioritySectors: true,
+                url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.kommunenummer=${encodeURIComponent(matchedKommune)}${tier.param}&size=100`
+              });
+            }
+          }
+          // Pass B: Any sector at this employee threshold
+          if (matchedPostnr) {
+            brregSources.push({
+              label: `Postnr ${matchedPostnr} (any sector, ${tier.tag})`,
+              filterLabel: `Any sector (${tier.label})`,
+              minEmp: tier.minEmp,
+              onlyPrioritySectors: false,
+              url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.postnummer=${encodeURIComponent(matchedPostnr)}${tier.param}&size=100`
+            });
+          }
+          if (matchedKommune) {
+            brregSources.push({
+              label: `Kommune ${matchedKommune} (any sector, ${tier.tag})`,
+              filterLabel: `Any sector (${tier.label})`,
+              minEmp: tier.minEmp,
+              onlyPrioritySectors: false,
+              url: `https://data.brreg.no/enhetsregisteret/api/enheter?forretningsadresse.kommunenummer=${encodeURIComponent(matchedKommune)}${tier.param}&size=100`
+            });
+          }
         }
 
-        for (const src of brregUrls) {
-          if (isBoardFull()) break;
+        let priorityMatches = 0;
+        for (const src of brregSources) {
+          if (transitSet.size >= NEED_TRANSIT && bizSet.size >= NEED_BIZ) break;
           updateTelemetry({
             query: src.label,
             endpoint: 'Brreg Enheter',
             radius: matchedPoststed || `${lastRadiusKm} km`,
+            filter: src.filterLabel,
             status: `Fetching local businesses (${src.label})…`
           });
 
@@ -824,21 +894,45 @@
               ? data._embedded.enheter
               : [];
 
-            for (const u of units) {
+            // Rank candidates by NACE priority, then employee count (descending)
+            const ranked = units
+              .filter(u => {
+                const emp = Number(u.antallAnsatte || 0);
+                if (src.minEmp > 0 && emp < src.minEmp) return false;
+                if (src.onlyPrioritySectors && getNacePriority(u) >= 5) return false;
+                return true;
+              })
+              .map(u => ({
+                unit: u,
+                priority: getNacePriority(u),
+                employees: Number(u.antallAnsatte || 0)
+              }))
+              .sort((a, b) => (a.priority - b.priority) || (b.employees - a.employees));
+
+            for (const item of ranked) {
               if (transitSet.size >= NEED_TRANSIT && bizSet.size >= NEED_BIZ) break;
-              const cleaned = cleanBusinessName(u.navn);
+              const cleaned = cleanBusinessName(item.unit.navn);
               if (!cleaned || cleaned.length > 32) continue;
-              if (bizSet.size < NEED_BIZ) {
-                bizSet.add(cleaned);
-              } else if (transitSet.size < NEED_TRANSIT && !bizSet.has(cleaned)) {
+              if (bizSet.has(cleaned) || transitSet.has(cleaned)) continue;
+
+              // Rail/Maritime/Transport (1–3) go to transit spaces first; Industry/Utilities (4) go to utility spaces first
+              if (item.priority <= 3 && transitSet.size < NEED_TRANSIT) {
                 transitSet.add(cleaned);
+                priorityMatches++;
+              } else if (bizSet.size < NEED_BIZ) {
+                bizSet.add(cleaned);
+                if (item.priority <= 4) priorityMatches++;
+              } else if (transitSet.size < NEED_TRANSIT) {
+                transitSet.add(cleaned);
+                if (item.priority <= 4) priorityMatches++;
               }
             }
           } catch (e) {}
 
           updateTelemetry({
             transit: transitSet.size,
-            biz: bizSet.size
+            biz: bizSet.size,
+            status: `Matched ${priorityMatches} sector-priority business${priorityMatches === 1 ? '' : 'es'} so far…`
           });
         }
 
@@ -861,11 +955,11 @@
 
         if (isBoardFull()) {
           updateTelemetry({
-            status: `Board full — search stopped early (${matchedPoststed || lastRadiusKm + ' km'}). "${SPACES[39].name}" is #39 (4 000 kr).`
+            status: `Board full — ${priorityMatches} sector-matched business${priorityMatches === 1 ? '' : 'es'} (${matchedPoststed || lastRadiusKm + ' km'}). "${SPACES[39].name}" is #39.`
           });
         } else {
           updateTelemetry({
-            status: `Found ${nearbyStreets.length} streets, ${nearbyTransit.length} transit/landmarks, ${nearbyBiz.length} businesses; remaining slots use defaults.`
+            status: `Found ${nearbyStreets.length} streets, ${nearbyTransit.length} transit, ${nearbyBiz.length} businesses (${priorityMatches} sector-matched); remaining slots use defaults.`
           });
         }
 
@@ -1630,9 +1724,7 @@
       doublesCount = 0;
       isBusy = false;
 
-      if (scene) {
-        tokenMeshes.forEach(m => scene.remove(m));
-      }
+      if (scene) tokenMeshes.forEach(m => scene.remove(m));
       tokenMeshes = [];
       players = [];
 
